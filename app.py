@@ -25,7 +25,11 @@ ALLOWED = {"png", "jpg", "jpeg", "pdf", "webp"}
 _DB_READY = False
 _DB_INIT_LOCK = threading.Lock()
 
-app = Flask(__name__, static_folder=None)
+app = Flask(
+    __name__,
+    static_folder="public",
+    static_url_path="/public"
+)
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
     MAX_CONTENT_LENGTH=4 * 1024 * 1024,
