@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Muthoot Delivery Tracker{% endblock %}
+{% block content %}
+<div class="login-page">
+  <section class="login-layout" aria-label="Sign in to Muthoot Delivery Tracker">
+    <div class="login-story">
+      <div>
+        <span class="brand-logo-slot brand-logo-slot-large" aria-label="Company logo to be added"></span>
+        <div class="eyebrow eyebrow-light">Delivery operations</div>
+        <h1>Every handover, clearly accounted for.</h1>
+        <p>One view of courier movement, CE custody, branch delivery, and proof of handover.</p>
+      </div>
+      <div class="login-feature"><span aria-hidden="true">✓</span> A clear custody trail from dispatch to delivery</div>
+    </div>
+    <div class="login-form">
+      <div class="eyebrow">Welcome back</div>
+      <h2>Sign in to continue</h2>
+      <p>Use your tracker account to open your workspace.</p>
+      <form method="post"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <div class="mb-3">
+          <label class="form-label" for="username">Username</label>
+          <input class="form-control" id="username" name="username" autocomplete="username" required autofocus>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="password">Password</label>
+          <input class="form-control" id="password" type="password" name="password" autocomplete="current-password" required>
+        </div>
+        <div class="mb-4">
+          <label class="form-label" for="captcha-answer">Security check <span class="text-muted fw-normal">{{ captcha_question }}</span></label>
+          <input class="form-control" id="captcha-answer" name="captcha_answer" inputmode="numeric" autocomplete="off" aria-label="Enter captcha answer" required>
+        </div>
+        <button class="btn btn-primary w-100 py-2" type="submit">Sign in</button>
+      </form>
+      <p class="login-note">Sign-in credentials are issued by your delivery manager.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

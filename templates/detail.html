@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block content %}
+{% set status = row['status'] %}
+{% set step = 1 %}
+{% if status in ['Courier Delivered - CE Acknowledgement Pending','Received by CE','CE Holding - Branch Handover Pending','Branch Delivery In Progress','Handed Over to Branch - Proof Pending','Verified and Closed'] %}{% set step = 2 %}{% endif %}
+{% if status in ['CE Holding - Branch Handover Pending','Branch Delivery In Progress','Handed Over to Branch - Proof Pending','Verified and Closed'] %}{% set step = 3 %}{% endif %}
+{% if status == 'Handed Over to Branch - Proof Pending' %}{% set step = 4 %}{% endif %}
+{% if status == 'Verified and Closed' %}{% set step = 5 %}{% endif %}
+<div class="detail-header d-flex justify-content-between align-items-start mb-3">
+    <div>
+        <div class="eyebrow">Consignment record</div>
+        <h3 class="mb-1">{{ row['ce_id'] }}</h3>
+        <div class="text-muted">{{ row['customer_name'] }} · {{ row['destination_branch'] }}</div>
+        <div class="deadline-highlight {% if row['deadline_at'] and row['deadline_at'] <= current_time and status not in ['Verified and Closed','Returned to Sender'] %}deadline-overdue{% endif %}"><span>Delivery deadline</span><strong>{{ row['deadline_at'] or 'Not set' }}</strong></div>
+    </div>
+    <div class="text-end">
+        <span class="badge text-bg-primary fs-6">{{ row['status'] }}</span>
+        {% if row['proof_path'] %}
+        <div class="mt-2"><a href="{{ url_for('proof', cid=row['id']) }}" target="_blank">View proof</a></div>
+        {% endif %}
+    </div>
+</div>
+
+<section class="journey-card mb-4" aria-label="Delivery progress">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div><div class="eyebrow mb-1">Custody journey</div><h2 class="section-title mb-0">Delivery progress</h2></div>
+        {% if status in ['Delivery Exception','On Hold','Returned to Sender'] %}<span class="status-pill status-alert">{{ status }}</span>{% else %}<span class="small text-muted">Stage {{ step }} of 5</span>{% endif %}
+    </div>
+    <div class="journey-track" style="--journey-progress: {{ ((step - 1) / 4 * 82)|int }}%">
+        {% for label in ['Courier','CE receipt','Branch handover','Proof review','Completed'] %}
+        {% set position = loop.index %}
+        <div class="journey-step {% if position < step %}complete{% elif position == step %}current{% endif %}">
+            <span class="journey-dot">{% if position < step %}✓{% else %}{{ position }}{% endif %}</span>
+            <span class="journey-label">{{ label }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card p-3 mb-3">
+            <h6 class="mb-3">Consignment Details</h6>
+            <div class="row small">
+                <div class="col-6 mb-2"><span class="text-muted">RVL Code:</span> <span>{{ row['rvl_code'] }}</span> <button class="copy-button" type="button" data-copy="{{ row['rvl_code'] }}" aria-label="Copy RVL code">Copy</button></div>
+                <div class="col-6 mb-2"><span class="text-muted">PRC Code:</span> <span>{{ row['prc_code'] or '—' }}</span> {% if row['prc_code'] %}<button class="copy-button" type="button" data-copy="{{ row['prc_code'] }}" aria-label="Copy PRC code">Copy</button>{% endif %}</div>
+                <div class="col-12 mb-2"><span class="text-muted">Address:</span> {{ row['destination_address'] or '—'
+                    }}</div>
+                <div class="col-6 mb-2"><span class="text-muted">Assigned CE:</span> {{ row['ce_name'] or 'Unassigned'
+                    }}</div>
+                <div class="col-6 mb-2"><span class="text-muted">Courier:</span> {{ row['courier_name'] or '—' }}</div>
+                <div class="col-6 mb-2"><span class="text-muted">Created:</span> {{ row['created_at'] }}</div>
+                <div class="col-6 mb-2"><span class="text-muted">Updated:</span> {{ row['updated_at'] }}</div>
+                {% if row['exception_reason'] %}<div class="col-12 mb-2"><span class="text-muted">Exception:</span> {{
+                    row['exception_reason'] }}</div>{% endif %}
+                {% if row['notes'] %}<div class="col-12 mb-2"><span class="text-muted">Notes:</span> {{ row['notes'] }}
+                </div>{% endif %}
+            </div>
+        </div>
+
+        {% if current_role == 'manager' %}
+        <div class="card p-3 mb-3">
+            <h6 class="mb-3">Manager actions</h6>
+            <form method="post" action="{{ url_for('update_deadline',cid=row['id']) }}" class="deadline-edit-form mb-3"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><label class="form-label" for="deadline-edit">Adjust delivery deadline</label><div class="d-flex flex-column flex-sm-row gap-2"><input id="deadline-edit" class="form-control" type="datetime-local" name="deadline_at" value="{{ row['deadline_at'][:16].replace(' ','T') if row['deadline_at'] else '' }}" required {% if status in ['Verified and Closed','Returned to Sender'] %}disabled{% endif %}><button class="btn btn-quiet" type="submit" {% if status in ['Verified and Closed','Returned to Sender'] %}disabled{% endif %}>Save deadline</button></div></form>
+            {% if status in ['CE Holding - Branch Handover Pending','Branch Delivery In Progress','Handed Over to Branch - Proof Pending'] %}<form method="post" action="{{ url_for('capture_proof',cid=row['id']) }}" enctype="multipart/form-data" class="camera-capture-form mb-3"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><label class="form-label" for="manager-slip">Capture delivery slip</label><input class="form-control" type="file" id="manager-slip" name="proof" accept="image/*,.pdf" capture="environment" required><small class="text-muted">On mobile, choose camera to photograph the signed handover slip.</small><button class="btn btn-quiet mt-2" type="submit">Save captured slip</button></form>{% else %}<div class="camera-capture-form mb-3 small text-muted">Slip capture becomes available once the consignment reaches branch handover.</div>{% endif %}
+            <form method="post" action="{{ url_for('assign', cid=row['id']) }}" class="row g-2 mb-3"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div class="col-md-8">
+                    <select class="form-select" name="assigned_ce">
+                        <option value="">— Unassigned —</option>
+                        {% for u in ces %}<option value="{{ u['id'] }}" {% if row['assigned_ce']==u['id'] %}selected{%
+                            endif %}>{{ u['full_name'] }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4"><button class="btn btn-dark w-100">Update CE</button></div>
+            </form>
+
+            <form method="post" action="{{ url_for('courier_update', cid=row['id']) }}" class="row g-2 mb-3"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div class="col-md-6">
+                    <select class="form-select" name="status" required>
+                        {% for s in courier_statuses %}<option value="{{ s }}" {% if s==row['status'] %}selected{% endif
+                            %}>{{ s }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3"><input class="form-control" name="note" placeholder="Note (optional)"></div>
+                <div class="col-md-3"><button class="btn btn-primary w-100">Courier Update</button></div>
+            </form>
+
+            
+{% if row['status'] == 'Delivery Exception' %}
+<div class="border rounded p-3 mb-3">
+    <h6 class="text-danger">Failed Delivery — Reattempt</h6>
+    <p class="small text-muted">
+        This consignment has a delivery exception.
+        Enter a reason to reopen it for another attempt.
+    </p>
+
+    <form method="post"
+          action="{{ url_for('reattempt_delivery', cid=row['id']) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <div class="mb-2">
+            <label class="form-label">Reattempt reason</label>
+            <textarea class="form-control"
+                      name="note"
+                      rows="2"
+                      placeholder="Example: Branch was closed. Retry tomorrow."
+                      required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-warning">
+            Schedule Reattempt
+        </button>
+    </form>
+</div>
+{% endif %}
+
+
+            <form method="post" action="{{ url_for('remind', cid=row['id']) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <button class="btn btn-warning">Send Reminder to CE</button>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if current_role == 'ce' %}
+        <div class="card p-3 mb-3">
+            <h6 class="mb-3">CE Actions</h6>
+            
+            {% if row['status'] == 'Courier Delivered - CE Acknowledgement Pending' %}
+                <div class="alert alert-warning">
+                    <strong>Courier Delivery Received</strong>
+                    <p class="mb-2">
+                    Please acknowledge that you have received
+                    this consignment from the courier.
+                </p>
+
+                <form method="post"
+                    action="{{ url_for('acknowledge_receipt', cid=row['id']) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+                <button type="submit" class="btn btn-success">
+                    Acknowledge Receipt
+                </button>
+
+            </form>
+        </div>
+        {% endif %}
+
+            {% if not row['assigned_ce'] %}
+            <form method="post" action="{{ url_for('claim', cid=row['id']) }}"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <button class="btn btn-success">Claim this consignment</button>
+            </form>
+            {% elif row['status'] not in ['Courier Delivered - CE Acknowledgement Pending','Handed Over to Branch - Proof Pending','Verified and Closed','Returned to Sender'] %}
+            <form method="post" action="{{ url_for('ce_update', cid=row['id']) }}" enctype="multipart/form-data"
+                class="row g-2"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                <div class="col-md-6">
+                    <label class="form-label">New status</label>
+                    <select class="form-select" name="status" id="ce-status" required onchange="toggleProof()">
+                        {% for s in ce_statuses %}<option value="{{ s }}" {% if s==row['status'] %}selected{% endif %}>
+                            {{ s }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Note / exception reason</label>
+                    <input class="form-control" name="note">
+                </div>
+                <div class="col-12" id="proof-box" style="display:none">
+                    <label class="form-label" for="ce-proof">Capture signed slip or choose proof file</label>
+                    <input class="form-control" type="file" id="ce-proof" name="proof" accept="image/*,.pdf" capture="environment">
+                    <small class="text-muted">On mobile, use the camera prompt to capture the slip before submitting handover.</small>
+                </div>
+                <div class="col-12">
+                    <button class="btn btn-primary">Update Status</button>
+                </div>
+            </form>
+            <script>
+                function toggleProof() {
+                    const v = document.getElementById('ce-status').value;
+                    const visible = v === 'Handed Over to Branch - Proof Pending';
+                    document.getElementById('proof-box').style.display = visible ? 'block' : 'none';
+                    document.getElementById('ce-proof').required = visible;
+                }
+                toggleProof();
+            </script>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="card p-3">
+            <h6 class="mb-3">Reminders</h6>
+            {% for r in reminders %}
+            <div class="border rounded p-2 mb-2 small">
+                <div class="text-muted">{{ r['created_at'] }} — {{ r['reminder_type'] }} {% if r['acknowledged_at']
+                    %}<span class="badge text-bg-success">Acknowledged</span>{% endif %}</div>
+                {{ r['message'] }}
+            </div>
+            {% else %}
+            <div class="text-muted small">No reminders.</div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card p-3">
+            <h6 class="mb-3">Timeline</h6>
+            <ul class="timeline">
+                {% for e in events %}
+                <li>
+                    <div class="fw-semibold">{{ e['event_type'] }}</div>
+                    <div class="small text-muted">{{ e['created_at'] }} {% if e['full_name'] %}by {{ e['full_name'] }}{%
+                        endif %}</div>
+                    {% if e['old_status'] or e['new_status'] %}
+                    <div class="small">{{ e['old_status'] or '—' }} → {{ e['new_status'] or '—' }}</div>
+                    {% endif %}
+                    {% if e['note'] %}<div class="small">{{ e['note'] }}</div>{% endif %}
+                </li>
+                {% else %}
+                <li class="text-muted">No events.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,273 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- Dashboard heading -->
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold">CE Performance Analytics</h3>
+        <p class="text-muted mb-0">
+            Delivery executive workload and completion overview
+        </p>
+    </div>
+    <span class="badge bg-primary p-2">Analytics Dashboard</span>
+</div>
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+
+    <div class="col-md-6 col-lg">
+        <div class="card shadow-sm border-0 p-3 h-100">
+            <p class="text-muted mb-1">Total Consignments</p>
+            <h3 class="fw-bold">{{ summary['total'] or 0 }}</h3>
+            <small class="text-muted">All registered shipments</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg">
+        <div class="card shadow-sm border-0 p-3 h-100">
+            <p class="text-muted mb-1">Completed</p>
+            <h3 class="fw-bold text-success">
+                {{ summary['completed'] or 0 }}
+            </h3>
+            <small class="text-muted">Verified and closed</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg">
+        <div class="card shadow-sm border-0 p-3 h-100">
+            <p class="text-muted mb-1">Pending</p>
+            <h3 class="fw-bold text-warning">
+                {{ summary['pending'] or 0 }}
+            </h3>
+            <small class="text-muted">Awaiting completion</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg">
+        <div class="card shadow-sm border-0 p-3 h-100">
+            <p class="text-muted mb-1">Exceptions</p>
+            <h3 class="fw-bold text-danger">
+                {{ summary['exceptions'] or 0 }}
+            </h3>
+            <small class="text-muted">Delivery exceptions</small>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg">
+        <div class="card shadow-sm border-0 p-3 h-100">
+            <p class="text-muted mb-1">Registered CEs</p>
+            <h3 class="fw-bold text-primary">{{ ce_count }}</h3>
+            <small class="text-muted">Delivery executives</small>
+        </div>
+    </div>
+
+</div>
+
+<!-- Charts -->
+<div class="row g-4 mb-4">
+
+    <!-- CE Performance Bar Chart -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 p-3 h-100">
+            <h5 class="fw-bold mb-3">CE Performance Comparison</h5>
+
+            <div style="height: 340px;">
+                <canvas id="cePerformanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Doughnut Chart -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 p-3 h-100">
+            <h5 class="fw-bold mb-3">Delivery Status Distribution</h5>
+
+            <div style="height: 340px;">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Existing CE Performance Table -->
+<div class="card shadow-sm border-0 p-3">
+
+    <h5 class="fw-bold mb-3">Executive Performance Details</h5>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+
+            <thead class="table-light">
+                <tr>
+                    <th>Executive</th>
+                    <th>CE Login ID</th>
+                    <th>Total</th>
+                    <th>Completed</th>
+                    <th>Pending</th>
+                    <th>Exceptions</th>
+                    <th>Completion</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for ce in performance %}
+                <tr>
+                    <td class="fw-semibold">{{ ce['full_name'] }}</td>
+                    <td>{{ ce['username'] }}</td>
+                    <td>{{ ce['total'] }}</td>
+                    <td class="text-success">{{ ce['completed'] or 0 }}</td>
+                    <td class="text-warning">{{ ce['pending'] or 0 }}</td>
+                    <td class="text-danger">{{ ce['exceptions'] or 0 }}</td>
+
+                    <td>
+                        {% set percentage = (
+                            (ce['completed'] or 0) * 100 / ce['total']
+                            if ce['total'] else 0
+                        ) %}
+
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1"
+                                 style="height: 8px; min-width: 65px;">
+                                <div class="progress-bar bg-success"
+                                     role="progressbar"
+                                     style="width: {{ percentage }}%">
+                                </div>
+                            </div>
+                            <small>{{ "%.1f"|format(percentage) }}%</small>
+                        </div>
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted">
+                        No delivery executives registered yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+</div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+    // CE performance comparison
+    const ceLabels = {{ ce_labels | tojson }};
+    const completedData = {{ completed_data | tojson }};
+    const pendingData = {{ pending_data | tojson }};
+    const exceptionData = {{ exception_data | tojson }};
+
+    new Chart(document.getElementById('cePerformanceChart'), {
+        type: 'bar',
+
+        data: {
+            labels: ceLabels,
+
+            datasets: [
+                {
+                    label: 'Completed',
+                    data: completedData,
+                    backgroundColor: '#198754'
+                },
+                {
+                    label: 'Pending',
+                    data: pendingData,
+                    backgroundColor: '#ffc107'
+                },
+                {
+                    label: 'Exceptions',
+                    data: exceptionData,
+                    backgroundColor: '#dc3545'
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    },
+                    title: {
+                        display: true,
+                        text: 'Number of Consignments'
+                    }
+                },
+
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Delivery Executives'
+                    }
+                }
+            },
+
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+
+    // Overall delivery status distribution
+    const statusLabels = {{ status_labels | tojson }};
+    const statusData = {{ status_data | tojson }};
+
+    new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+
+        data: {
+            labels: statusLabels,
+
+            datasets: [{
+                data: statusData,
+
+                backgroundColor: [
+                    '#198754',
+                    '#ffc107',
+                    '#0d6efd',
+                    '#dc3545',
+                    '#6610f2',
+                    '#fd7e14',
+                    '#20c997',
+                    '#6f42c1',
+                    '#adb5bd',
+                    '#0dcaf0',
+                    '#d63384',
+                    '#495057'
+                ],
+
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+
+</script>
+
+{% endblock %}

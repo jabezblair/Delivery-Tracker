@@ -1,0 +1,127 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2>CE Management</h2>
+            <p class="text-muted">
+                Register and manage Customer Executive accounts.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- Registration Form -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+
+                            <h5 class="mb-2">Create CE login</h5>
+                    <p class="small text-muted mb-3">A one-time .txt credential file downloads after account creation. Share it securely and remove your local copy after handover.</p>
+
+                    <form method="POST"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+
+                        <div class="mb-3">
+                            <label class="form-label">CE ID / Username</label>
+                            <input
+                                type="text"
+                                name="ce_id"
+                                class="form-control"
+                                placeholder="Example: ce002"
+                                maxlength="30"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input
+                                type="text"
+                                name="full_name"
+                                class="form-control"
+                                placeholder="Enter CE full name"
+                                maxlength="100"
+                                required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Password</label>
+                            <input
+                                type="password"
+                                name="password"
+                                class="form-control"
+                                placeholder="Minimum 12 characters"
+                                minlength="12"
+                                required>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            Register CE
+                        </button>
+
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Registered CE List -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+
+                    <h5 class="mb-3">Registered CEs</h5>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th>CE ID</th>
+                                    <th>Full Name</th>
+                                    <th>Account Status</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                {% for ce in ces %}
+                                <tr>
+                                    <td>{{ ce['username'] }}</td>
+                                    <td>{{ ce['full_name'] }}</td>
+                                    <td>
+                                        {% if ce['active'] == 1 %}
+                                            <span class="badge bg-success">
+                                                Active
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">
+                                                Inactive
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted">
+                                        No CE accounts registered yet.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

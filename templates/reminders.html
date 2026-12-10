@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h3 class="mb-3">Reminder Queue</h3>
+<div class="card p-0">
+    <table class="table table-hover mb-0">
+        <thead class="table-light">
+            <tr>
+                <th>Created</th>
+                <th>Consignment</th>
+                <th>CE</th>
+                <th>Type</th>
+                <th>Message</th>
+                <th>Acknowledged</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td class="small text-muted">{{ r['created_at'] }}</td>
+                <td><a href="{{ url_for('detail', cid=r['consignment_id']) }}">{{ r['ce_id'] }}</a></td>
+                <td>{{ r['ce_name'] or 'Unassigned' }}</td>
+                <td>{{ r['reminder_type'] }}</td>
+                <td class="small">{{ r['message'] }}</td>
+                <td>{% if r['acknowledged_at'] %}<span class="badge text-bg-success">Yes</span>{% else %}<span
+                        class="badge text-bg-secondary">No</span>{% endif %}</td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="text-center text-muted py-4">No reminders yet.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

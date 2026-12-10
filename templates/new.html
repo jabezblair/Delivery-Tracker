@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}New consignment · Muthoot Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div><div class="eyebrow">Delivery register</div><h1>New consignment</h1><p class="page-subtitle">Add the shipment details and set the handover deadline for today.</p></div>
+  <a class="btn btn-quiet" href="{{ url_for('manager_dashboard') }}">Back to overview</a>
+</section>
+<section class="form-panel form-panel-wide">
+  <form method="post" class="row g-3">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+    <div class="col-md-4"><label class="form-label" for="ce-id">CE consignment ID</label><input id="ce-id" class="form-control" name="ce_id" value="{{ data.get('ce_id','') }}" required maxlength="100"></div>
+    <div class="col-md-4"><label class="form-label" for="rvl">RVL code</label><input id="rvl" class="form-control" name="rvl_code" value="{{ data.get('rvl_code','') }}" required></div>
+    <div class="col-md-4"><label class="form-label" for="prc">Courier / PRC code</label><input id="prc" class="form-control" name="prc_code" value="{{ data.get('prc_code','') }}"></div>
+    <div class="col-md-6"><label class="form-label" for="customer">Customer / consignee</label><input id="customer" class="form-control" name="customer_name" value="{{ data.get('customer_name','') }}" required></div>
+    <div class="col-md-6"><label class="form-label" for="branch">Destination branch</label><input id="branch" class="form-control" name="destination_branch" value="{{ data.get('destination_branch','') }}" required></div>
+    <div class="col-12"><label class="form-label" for="address">Delivery address</label><textarea id="address" class="form-control" name="destination_address" rows="2">{{ data.get('destination_address','') }}</textarea></div>
+    <div class="col-md-6"><label class="form-label" for="assigned">Assigned CE</label><select id="assigned" class="form-select" name="assigned_ce"><option value="">Unassigned</option>{% for u in ces %}<option value="{{ u['id'] }}">{{ u['full_name'] }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label" for="deadline">Delivery deadline <span class="text-danger">Required</span></label><input id="deadline" class="form-control" type="datetime-local" name="deadline_at" value="{{ data.get('deadline_at') or default_deadline }}" required><small class="text-muted">Default is today at 5:00 PM. Overdue work appears at the top of both workspaces.</small></div>
+    <div class="col-12"><label class="form-label" for="notes">Handling notes</label><textarea id="notes" class="form-control" name="notes" rows="2">{{ data.get('notes','') }}</textarea></div>
+    <div class="col-12 d-flex gap-2 pt-2"><button class="btn btn-primary px-4" type="submit">Register consignment</button><a class="btn btn-quiet" href="{{ url_for('manager_dashboard') }}">Cancel</a></div>
+  </form>
+</section>
+{% endblock %}

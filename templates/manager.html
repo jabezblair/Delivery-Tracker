@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Delivery overview · Muthoot Tracker{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <div class="eyebrow">Manager workspace</div>
+    <h1>Delivery overview</h1>
+    <p class="page-subtitle">Track consignments, handovers, and proof verification from one place.</p>
+  </div>
+  <div class="page-heading-actions d-flex flex-wrap gap-2">
+    <a class="btn btn-primary px-3" href="{{ url_for('new_consignment') }}">＋ New consignment</a>
+  </div>
+</section>
+
+<section class="priority-strip {% if due %}priority-strip-hot{% elif soon %}priority-strip-soon{% endif %}" aria-live="polite">
+  <span class="priority-indicator"></span><div class="priority-copy"><strong>{% if due %}{{ due|length }} consignment{{ '' if due|length == 1 else 's' }} past deadline{% elif soon %}{{ soon|length }} consignment{{ '' if soon|length == 1 else 's' }} due within 2 hours{% else %}Same-day delivery queue{% endif %}</strong><small>{% if due %}Manager review needed now · See affected records below{% elif soon %}Plan the handover before the deadline is reached{% else %}No urgent deadline · Monitor due times in the register{% endif %}</small></div><button type="button" class="btn btn-sm btn-quiet ms-auto" data-enable-alerts>Enable desktop alerts</button>
+</section>
+
+<section class="row g-3 mb-4" aria-label="Portfolio highlights">
+  <div class="col-6 col-xl-3"><a class="surface snapshot-card" href="{{ url_for('manager_dashboard') }}"><span class="snapshot-mark">◉</span><span><small>Total records</small><strong>{{ overview.total }}</strong></span></a></div>
+  <div class="col-6 col-xl-3"><a class="surface snapshot-card" href="{{ url_for('manager_dashboard', bucket='unassigned') }}"><span class="snapshot-mark snapshot-mark-gold">↗</span><span><small>Unassigned</small><strong>{{ overview.unassigned }}</strong></span></a></div>
+  <div class="col-6 col-xl-3"><a class="surface snapshot-card" href="{{ url_for('manager_dashboard', bucket='proof') }}"><span class="snapshot-mark snapshot-mark-amber">◷</span><span><small>Proof review</small><strong>{{ overview.proof }}</strong></span></a></div>
+  <div class="col-6 col-xl-3"><a class="surface snapshot-card" href="{{ url_for('manager_dashboard', bucket='closed') }}"><span class="snapshot-mark snapshot-mark-green">✓</span><span><small>Verified &amp; closed</small><strong>{{ overview.closed }}</strong></span></a></div>
+</section>
+
+<details class="status-breakdown mb-4">
+  <summary>View all status totals <span>{{ overview.total }} total records</span></summary>
+  <section class="row g-3 pt-3" aria-label="Consignment counts by status">
+  {% for s in statuses %}
+  {% set label = s|lower %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="surface metric-card {% if 'exception' in label or 'pending' in label %}metric-attention{% elif 'verified' in label or 'closed' in label %}metric-done{% endif %}">
+      <span class="metric-label">{{ s }}</span>
+      <strong class="metric-value">{{ counts.get(s, 0) }}</strong>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+</details>
+
+<details class="assistant-panel mb-4" id="operations-assistant">
+  <summary><span><strong>Operations brief</strong><small>Ask AI for a short prioritized suggestion from anonymous aggregate counts</small></span><span class="assistant-status">Optional · server key required</span></summary>
+  <div class="assistant-content"><form data-assistant-form><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><label class="form-label" for="assistant-question">Choose a brief</label><div class="d-flex flex-column flex-md-row gap-2"><select class="form-select" id="assistant-question" required><option>Prioritize overdue delivery work</option><option>Summarize same-day deadlines</option><option>Suggest a CE workload review</option></select><button class="btn btn-primary" type="submit">Generate brief</button></div></form><div class="assistant-answer" data-assistant-answer role="status" aria-live="polite">AI suggestions use aggregate counts only. Shipment records are never changed by the assistant.</div></div>
+</details>
+
+{% if due %}<section class="surface priority-list mb-4"><div class="section-head"><div><div class="eyebrow eyebrow-danger">Immediate attention</div><h2 class="section-title">Past due</h2></div><span class="table-count">{{ due|length }} overdue</span></div><div class="priority-records">{% for r in due %}<a class="priority-record" href="{{ url_for('detail',cid=r['id']) }}"><span><strong>{{ r['ce_id'] }}</strong><small>{{ r['customer_name'] }} · {{ r['ce_name'] or 'No CE assigned' }} · {{ r['status'] }}</small></span><time datetime="{{ r['deadline_at'] }}">Due {{ r['deadline_at'] }}</time></a>{% endfor %}</div></section>{% endif %}
+{% if soon %}<section class="surface priority-list priority-list-soon mb-4"><div class="section-head"><div><div class="eyebrow">Due soon</div><h2 class="section-title">Next two hours</h2></div><span class="table-count">{{ soon|length }} approaching</span></div><div class="priority-records">{% for r in soon %}<a class="priority-record" href="{{ url_for('detail',cid=r['id']) }}"><span><strong>{{ r['ce_id'] }}</strong><small>{{ r['customer_name'] }} · {{ r['ce_name'] or 'No CE assigned' }} · {{ r['status'] }}</small></span><time datetime="{{ r['deadline_at'] }}">{{ r['deadline_at'] }}</time></a>{% endfor %}</div></section>{% endif %}
+
+{% if alerts %}
+<section class="alert-sla p-3 p-md-4 mb-4" aria-labelledby="attention-title">
+  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+    <div>
+      <div class="eyebrow eyebrow-danger mb-1">Needs attention</div>
+      <h2 class="section-title" id="attention-title">No update in 24 hours</h2>
+    </div>
+    <span class="status-pill status-alert">{{ alerts|length }} record{{ '' if alerts|length == 1 else 's' }}</span>
+  </div>
+  <div class="row g-2">
+    {% for a in alerts %}
+    <div class="col-12 col-xl-6">
+      <a class="d-flex flex-wrap justify-content-between gap-2 rounded-3 border bg-white p-3" href="{{ url_for('detail', cid=a['id']) }}">
+        <span><strong>{{ a['ce_id'] }}</strong><span class="table-secondary-text">{{ a['customer_name'] }} · {{ a['status'] }}</span></span>
+        <span class="small text-muted">Updated {{ a['updated_at'] }}</span>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="toolbar-surface mb-3" aria-label="Search and filter consignments">
+  <form class="row g-3 align-items-end" method="get">
+    <div class="col-12 col-lg-6">
+      <label class="filter-label" for="search-records">Search records <span class="shortcut-hint">/ or Ctrl K</span></label>
+      <input class="form-control" id="search-records" name="q" value="{{ q }}" placeholder="CE ID, RVL, PRC, customer, branch">
+    </div>
+    <div class="col-8 col-lg-3">
+      <label class="filter-label" for="filter-status">Delivery status</label>
+      <select class="form-select" id="filter-status" name="status">
+        <option value="">All statuses</option>
+        {% for s in statuses %}<option value="{{ s }}" {% if s == selected_status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-4 col-lg-3 d-flex gap-2">
+      <button class="btn btn-primary flex-grow-1" type="submit">Apply filters</button>
+      {% if q or selected_status %}<a class="btn btn-quiet" href="{{ url_for('manager_dashboard') }}" aria-label="Clear filters">Clear</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="surface p-0" aria-labelledby="consignments-title">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 px-md-4 py-3">
+    <div>
+      <h2 class="section-title" id="consignments-title">Consignments</h2>
+      <span class="section-hint">Current delivery register</span>
+    </div>
+    <span class="table-count">{{ rows|length }} shown</span>
+  </div>
+  <nav class="quick-filters px-3 px-md-4 pb-3" aria-label="Quick consignment filters">
+    {% for key,label,count in [('','All',overview.total),('open','In progress',overview.total-overview.closed-overview.returned),('proof','Proof review',overview.proof),('exceptions','Exceptions',counts.get('Delivery Exception',0)+counts.get('On Hold',0)),('unassigned','Unassigned',overview.unassigned),('closed','Closed',overview.closed)] %}
+    <a class="quick-filter {% if bucket == key and not selected_status %}active{% endif %}" href="{{ url_for('manager_dashboard',bucket=key) }}">{{ label }} <span>{{ count }}</span></a>
+    {% endfor %}
+  </nav>
+  <div class="tracker-table-wrap table-wrap-flush">
+    <table class="table tracker-table align-middle">
+      <thead><tr><th data-sort="text" tabindex="0" role="button" aria-sort="none">CE ID</th><th data-sort="text" tabindex="0" role="button" aria-sort="none">RVL</th><th data-sort="text" tabindex="0" role="button" aria-sort="none">PRC</th><th data-sort="text" tabindex="0" role="button" aria-sort="none">Customer</th><th data-sort="text" tabindex="0" role="button" aria-sort="none">Branch</th><th data-sort="text" tabindex="0" role="button" aria-sort="none">Assigned CE</th><th data-sort="date" tabindex="0" role="button" aria-sort="none">Deadline</th><th data-sort="text" tabindex="0" role="button" aria-sort="none">Status</th><th data-sort="date" tabindex="0" role="button" aria-sort="none">Updated</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+        {% set state = r['status']|lower %}
+        <tr>
+          <td data-label="CE ID"><a class="record-link" href="{{ url_for('detail', cid=r['id']) }}">{{ r['ce_id'] }}</a></td>
+          <td data-label="RVL">{{ r['rvl_code'] }}</td>
+          <td data-label="PRC">{{ r['prc_code'] or '—' }}</td>
+          <td data-label="Customer">{{ r['customer_name'] }}</td>
+          <td data-label="Branch">{{ r['destination_branch'] }}</td>
+          <td data-label="Assigned CE">{{ r['ce_name'] or 'Unassigned' }}</td>
+          <td data-label="Deadline" class="small {% if r['deadline_at'] and r['deadline_at'] <= current_time and r['status'] not in ['Verified and Closed','Returned to Sender'] %}text-danger fw-bold{% endif %}">{{ r['deadline_at'] or 'Not set' }}{% if r['deadline_at'] and r['status'] not in ['Verified and Closed','Returned to Sender'] %}<span class="table-secondary-text" data-countdown data-deadline="{{ deadline_iso(r['deadline_at']) }}"></span>{% endif %}</td>
+          <td data-label="Status"><span class="status-pill {% if 'exception' in state or 'pending' in state %}status-alert{% elif 'verified' in state or 'closed' in state %}status-good{% elif 'transit' in state or 'delivery' in state %}status-warn{% endif %}">{{ r['status'] }}</span></td>
+          <td data-label="Updated" class="text-muted small">{{ r['updated_at'] }}</td>
+          <td data-label="Action" class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('detail', cid=r['id']) }}">Open</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="10"><div class="empty-state"><span class="empty-icon" aria-hidden="true">⌕</span><strong class="d-block text-dark">No consignments found</strong><span class="small">Try changing your search or filters.</span></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
