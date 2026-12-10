@@ -13,10 +13,10 @@
   <div class="container-fluid px-3 px-lg-4">
     <a class="navbar-brand" href="{{ url_for('home') }}">
       <img
-        src="https://www.radiantcashservices.com/wp-content/uploads/2020/11/logo.png"
-        alt="Radiant Cash Management Services Logo"
-        class="brand-logo"
-      >
+    src="{{ url_for('static', filename='images/radiant-logo.png') }}"
+    alt="Radiant Cash Management Services Logo"
+    class="brand-logo"
+>
       <span class="brand-copy">Muthoot Delivery Tracker<small>Custody &amp; delivery desk</small></span>
     </a>
     {% if current_user %}
