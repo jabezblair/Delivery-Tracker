@@ -15,6 +15,14 @@
   --shadow: 0 12px 34px rgba(53, 27, 30, .07);
 }
 
+
+.brand-logo {
+    height: 45px;
+    width: auto;
+    max-width: 160px;
+    object-fit: contain;
+    margin-right: 12px;
+}
 * { box-sizing: border-box; }
 body { min-height: 100vh; background: var(--canvas); color: var(--ink); font-family: "DM Sans", "Segoe UI", Arial, sans-serif; }
 a { color: var(--wine-700); text-decoration: none; }
