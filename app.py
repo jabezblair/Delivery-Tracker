@@ -25,11 +25,7 @@ ALLOWED = {"png", "jpg", "jpeg", "pdf", "webp"}
 _DB_READY = False
 _DB_INIT_LOCK = threading.Lock()
 
-app = Flask(
-    __name__,
-    static_folder="public",
-    static_url_path="/public"
-)
+app = Flask(__name__, static_folder=None)
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
     MAX_CONTENT_LENGTH=4 * 1024 * 1024,
@@ -55,6 +51,13 @@ CE_STATUSES = [
     "CE Holding - Branch Handover Pending", "Branch Delivery In Progress",
     "Handed Over to Branch - Proof Pending", "Delivery Exception", "On Hold"
 ]
+CE_TRANSITIONS = {
+    "Received by CE": ["CE Holding - Branch Handover Pending", "Delivery Exception", "On Hold"],
+    "CE Holding - Branch Handover Pending": ["Branch Delivery In Progress", "Handed Over to Branch - Proof Pending", "Delivery Exception", "On Hold"],
+    "Branch Delivery In Progress": ["Handed Over to Branch - Proof Pending", "Delivery Exception", "On Hold"],
+    "Delivery Exception": ["On Hold"],
+    "On Hold": ["CE Holding - Branch Handover Pending", "Delivery Exception"],
+}
 
 
 def local_now():
@@ -750,7 +753,8 @@ def detail(cid):
         ces=con.execute("SELECT id,full_name FROM users WHERE role='ce' AND active=1").fetchall()
         reminders=con.execute("SELECT * FROM reminders WHERE consignment_id=? ORDER BY created_at DESC",(cid,)).fetchall()
     return render_template("detail.html",row=row,events=events,ces=ces,reminders=reminders,
-                           courier_statuses=COURIER_STATUSES,ce_statuses=CE_STATUSES)
+                           courier_statuses=COURIER_STATUSES,
+                           ce_statuses=CE_TRANSITIONS.get(row["status"], []))
 
 @app.route("/consignment/<int:cid>/assign",methods=["POST"])
 @login_required
@@ -840,14 +844,7 @@ def ce_update(cid):
         if not row: abort(404)
         if row["assigned_ce"] != session["user_id"]: abort(403)
         old=row["status"]
-        transitions={
-            "Received by CE":{"CE Holding - Branch Handover Pending","Delivery Exception","On Hold"},
-            "CE Holding - Branch Handover Pending":{"Branch Delivery In Progress","Handed Over to Branch - Proof Pending","Delivery Exception","On Hold"},
-            "Branch Delivery In Progress":{"Handed Over to Branch - Proof Pending","Delivery Exception","On Hold"},
-            "Delivery Exception":{"On Hold"},
-            "On Hold":{"CE Holding - Branch Handover Pending","Delivery Exception"},
-        }
-        if new not in transitions.get(old,set()):
+        if new not in CE_TRANSITIONS.get(old, []):
             flash("This status change is not available at the current delivery stage.","danger")
             return redirect(url_for("detail",cid=cid))
         if new=="Handed Over to Branch - Proof Pending":
