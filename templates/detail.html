@@ -152,8 +152,8 @@
                 <div class="col-md-6">
                     <label class="form-label">New status</label>
                     <select class="form-select" name="status" id="ce-status" required onchange="toggleProof()">
-                        {% for s in ce_statuses %}<option value="{{ s }}" {% if s==row['status'] %}selected{% endif %}>
-                            {{ s }}</option>{% endfor %}
+                        <option value="" selected disabled>Select the next delivery stage</option>
+                        {% for s in ce_statuses %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
                     </select>
                 </div>
                 <div class="col-md-6">
