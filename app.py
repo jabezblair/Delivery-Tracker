@@ -25,7 +25,9 @@ ALLOWED = {"png", "jpg", "jpeg", "pdf", "webp"}
 _DB_READY = False
 _DB_INIT_LOCK = threading.Lock()
 
-app = Flask(__name__, static_folder=None)
+# Keep Flask's `static` endpoint available for templates using url_for('static', ...).
+# The project also exposes /css and /js aliases for its existing templates.
+app = Flask(__name__, static_folder=PUBLIC_DIR, static_url_path="/static")
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
     MAX_CONTENT_LENGTH=4 * 1024 * 1024,
